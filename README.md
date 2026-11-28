@@ -74,7 +74,8 @@ The design decisions, and the research and usability principles behind them, are
 | [05 Implementation](docs/05-implementation.md) | How it is built |
 | [06 Evaluation](docs/06-evaluation.md) | Heuristic, accessibility and motion review |
 | [07 Recommendations](docs/07-recommendations.md) | What to improve next |
-| [PDR](docs/pdr/README.md) | Product design and requirements: original v1.0 and v2.0 revised after peer evaluation |
+| [PDR v1.0 original](docs/PDR-v1.0-original.md) | Product design and requirements of the MVP, before peer evaluation |
+| [PDR v2.0 revised](docs/PDR-v2.0-revised.md) | The PDR revised after peer evaluation, each change cited to its evaluator comment |
 | [How to test CashG](docs/How%20to%20test%20CashG.md) | A guide for test participants |
 
 ## Run it

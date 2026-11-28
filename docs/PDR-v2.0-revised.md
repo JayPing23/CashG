@@ -18,6 +18,7 @@ This is the v1.0 PDR, revised. Every change cites the evaluator comment that pro
 - **CH-xx** is the change ID. §B lists every change with its reason.
 - **AK-, SM-, PT-, NU-** are comment IDs. The letter after the group code is the feedback prompt: **W** = I want, **N** = I need, **S** = I wish, **D** = I don't like, **R** = overall rating.
 - **Appendix A** holds every evaluator's original comment, word for word. **Appendix B** lists each comment with its decision, so nothing is skipped silently.
+- **Adding a later round of feedback:** give each new group a two-letter code, split its responses into single points (`XX-W1`, `XX-N1`, …), add them verbatim to Appendix A and Appendix B, then cite them in the requirements. Never edit v1.0. Start v3.0 when the revised build is evaluated again.
 
 ---
 
