@@ -153,3 +153,71 @@ test('reset returns the demo data', async () => {
   assert.equal(data.length, 4);
   assert.ok(data.every((t) => t.isDemo));
 });
+
+// A 1×1 PNG: the smallest real image the server should accept.
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+test('photos are accepted only when they really are images', async () => {
+  let r = await call('POST', '/api/tickets', { ...valid, category: 'merchant', photos: [{ name: 'receipt.png', data: PNG }] });
+  assert.equal(r.status, 201);
+  const photo = r.data.events[0].photos[0];
+  assert.equal(photo.type, 'image/png');
+  const img = await fetch(`${base}/api/attachments/${photo.id}`);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.equal(img.headers.get('x-content-type-options'), 'nosniff');
+
+  // A text file labelled as a PNG is refused, and so is a fourth photo.
+  const fake = 'data:image/png;base64,' + Buffer.from('not really an image').toString('base64');
+  r = await call('POST', '/api/tickets', { ...valid, photos: [{ name: 'x.png', data: fake }] });
+  assert.equal(r.status, 400);
+  assert.equal(r.data.field, 'photos');
+  r = await call('POST', '/api/tickets', { ...valid, photos: Array(4).fill({ name: 'p.png', data: PNG }) });
+  assert.equal(r.data.error, 'You can add up to 3 photos.');
+
+  // A reply can be just a photo.
+  const ref = (await call('POST', '/api/tickets', valid)).data.reference;
+  r = await call('POST', `/api/tickets/${ref}/messages`, { actor: 'customer', body: '', photos: [{ name: 'p.png', data: PNG }] });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.events.at(-1).photos.length, 1);
+});
+
+test('the customer can confirm or reopen only a resolved ticket', async () => {
+  const resolved = async () => {
+    const ref = (await call('POST', '/api/tickets', valid)).data.reference;
+    for (const [to, note] of [['received'], ['under_review'], ['in_progress'], ['resolved', 'We posted the cash in.']]) {
+      await call('POST', `/api/tickets/${ref}/status`, { to, note });
+    }
+    return ref;
+  };
+  const open = (await call('POST', '/api/tickets', valid)).data.reference;
+  assert.equal((await call('POST', `/api/tickets/${open}/confirm`, {})).status, 409);
+
+  let ref = await resolved();
+  let r = await call('POST', `/api/tickets/${ref}/confirm`, {});
+  assert.equal(r.data.status, 'closed');
+  assert.equal(r.data.events.at(-1).actor, 'customer');
+
+  ref = await resolved();
+  assert.equal((await call('POST', `/api/tickets/${ref}/reopen`, { reason: 'no' })).data.field, 'reason');
+  r = await call('POST', `/api/tickets/${ref}/reopen`, { reason: 'The money is still missing.' });
+  assert.equal(r.data.status, 'in_progress');
+  assert.equal(r.data.events.at(-1).body, 'The money is still missing.');
+});
+
+test('the study-notice agreement is kept by the server and survives a reset', async () => {
+  await call('POST', '/api/consent', {});
+  await call('POST', '/api/reset', {});
+  assert.equal((await call('GET', '/api/meta')).data.recordingAgreed, true);
+});
+
+test('open screens hear about changes as they happen', async () => {
+  const ctrl = new AbortController();
+  const res = await fetch(base + '/api/events', { signal: ctrl.signal });
+  assert.equal(res.headers.get('content-type'), 'text/event-stream');
+  const reader = res.body.getReader();
+  await reader.read(); // the retry line
+  await call('POST', '/api/tickets', valid);
+  const { value } = await reader.read();
+  assert.match(new TextDecoder().decode(value), /data: change/);
+  ctrl.abort();
+});

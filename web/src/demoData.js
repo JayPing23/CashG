@@ -72,6 +72,7 @@ export const CATEGORY_HELP = {
   cash_in: { example: 'Money you added has not arrived', hint: 'Tell us where you cashed in from, the amount and the time.' },
   send_money: { example: 'Sent to the wrong number, or a transfer is missing', hint: 'Tell us the amount, the time and the number you sent to.' },
   bills: { example: 'A bill was charged twice or not posted', hint: 'Tell us the biller, the amount and the date you paid.' },
+  merchant: { example: 'Paid a store and the order was wrong or never came', hint: 'Tell us the store, the amount, the date and what went wrong. A photo helps.' },
   account: { example: 'Verification, login or profile problems', hint: 'Tell us what you were trying to do and what you saw on screen.' },
   unauthorized: { example: 'A transaction you did not make', hint: 'Tell us the amount and the time. Never share your MPIN or OTP, even with us.' },
   other: { example: 'Anything that does not fit above', hint: 'Describe what happened in your own words.' },

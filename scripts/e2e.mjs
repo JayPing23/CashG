@@ -17,6 +17,10 @@ const chrome = [
 ].find((p) => fs.existsSync(p));
 if (!chrome) throw new Error('No Chrome or Edge found');
 
+// With Clarity switched on, a fresh browser would open on the study notice and every "no dialog open"
+// check would wait forever. Agree once, the way a tester does; the server keeps the answer (CH-13).
+await fetch(BASE + '/api/consent', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'cashg-e2e-'));
 // A random port, so a run never attaches to a browser left open by an earlier run.
 const port = 9400 + Math.floor(Math.random() * 500);

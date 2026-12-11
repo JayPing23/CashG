@@ -3,7 +3,8 @@ import { Link, NavLink, Outlet, Route, Routes, useNavigate } from 'react-router-
 import { motion } from 'motion/react';
 import { api, useLoad } from './api.js';
 import { NOTES } from './demoData.js';
-import { Button, Empty, Icon, IconButton, Logo, Sheet, SlidingFill, ToastProvider } from './ui.jsx';
+import { STATUS } from './lib.js';
+import { Button, Empty, Icon, IconButton, Logo, Sheet, SlidingFill, ToastProvider, useToast } from './ui.jsx';
 import { Activity, Home, Inbox, Profile, Send, Services } from './pages/Wallet.jsx';
 import { ServicePage } from './pages/ServicePages.jsx';
 import { Help, NewTicket, TicketDetail, Tickets } from './pages/Tickets.jsx';
@@ -162,8 +163,9 @@ function NotesPanel() {
   );
 }
 
-function Shell({ brand, kind = '', nav, tabs = nav, centre, footer }) {
+function Shell({ brand, kind = '', nav, tabs = nav, centre, footer, banner }) {
   const { notesOn, notesMin } = useApp();
+  const updates = (n) => `${n} ${n === 1 ? 'update' : 'updates'}`;
   const links = (cls, items = nav) =>
     items.map((n) => (
       <NavLink key={n.to} to={n.to} end={n.end} className={cls}>
@@ -172,7 +174,8 @@ function Shell({ brand, kind = '', nav, tabs = nav, centre, footer }) {
             {isActive && (cls === 'nav-item' ? <SlidingFill id="nav" className="nav-bg" radius={10} /> : <SlidingFill id="tab" className="tab-bg" />)}
             <Icon name={n.icon} size={cls === 'nav-item' ? 18 : 22} />
             {n.label}
-            {n.badge > 0 && <span className="badge" aria-label={`${n.badge} with new updates`}>{n.badge}</span>}
+            {/* The sidebar has room to say what the number counts; the phone bar keeps just the number. */}
+            {n.badge > 0 && <span className="badge" aria-label={updates(n.badge)}>{cls === 'nav-item' ? updates(n.badge) : n.badge}</span>}
           </>
         )}
       </NavLink>
@@ -189,6 +192,7 @@ function Shell({ brand, kind = '', nav, tabs = nav, centre, footer }) {
         <div style={{ marginTop: 'auto' }}>{footer}</div>
       </aside>
       <main id="main" className="main">
+        {banner}
         <Outlet />
       </main>
       {notesOn && <NotesPanel />}
@@ -214,8 +218,43 @@ const Disclaimer = () => (
   </p>
 );
 
+// The one way into the staff side, in the same spot on every screen size, and never by accident.
+function TesterBar() {
+  const navigate = useNavigate();
+  const [asking, setAsking] = useState(false);
+  return (
+    <div className="testbar">
+      <span>Academic demo. Sample data only.</span>
+      <button type="button" className="link" onClick={() => setAsking(true)}><Icon name="Headphones" size={14} />Staff view (for testers)</button>
+      <Sheet open={asking} onClose={() => setAsking(false)} title="Switch to the staff view?">
+        <p>This is the support side, for testing the full ticket journey. Customers would never see it.</p>
+        <div className="flex gap-3">
+          <Button variant="secondary" onClick={() => setAsking(false)}>Stay here</Button>
+          <Button block icon="Headphones" onClick={() => { setAsking(false); navigate('/support'); }}>Switch to staff view</Button>
+        </div>
+      </Sheet>
+    </div>
+  );
+}
+
+// When support moves a ticket or writes, the customer hears about it on whatever screen they are on.
+function useTicketNews(list) {
+  const toast = useToast();
+  const seen = useRef(null);
+  useEffect(() => {
+    if (!list) return;
+    const before = seen.current;
+    seen.current = new Map(list.map((t) => [t.reference, t.updatedAt]));
+    if (!before) return; // first load: what is already there is not news
+    for (const t of list) {
+      if (t.unread && before.get(t.reference) !== t.updatedAt) toast(`${t.reference}: ${STATUS[t.status].label}. See Inbox for details.`, 'Bell');
+    }
+  }, [list, toast]);
+}
+
 function CustomerShell() {
   const { tickets } = useApp();
+  useTicketNews(tickets.data);
   const unread = (tickets.data || []).filter((t) => t.unread).length;
   const nav = [
     { to: '/', label: 'Home', icon: 'Home', end: true },
@@ -235,10 +274,10 @@ function CustomerShell() {
       nav={nav}
       tabs={tabs}
       centre={{ label: 'QR', icon: 'QrCode', onClick: () => navigate('/services/qr') }}
+      banner={<TesterBar />}
       footer={
         <>
           <Link to="/services" className="nav-item"><Icon name="LayoutGrid" size={18} />All services</Link>
-          <Link to="/support" className="nav-item"><Icon name="Headphones" size={18} />Support console</Link>
           <Disclaimer />
         </>
       }
@@ -250,9 +289,15 @@ function CustomerShell() {
 function SupportShell() {
   const nav = [
     { to: '/support', label: 'Queue', icon: 'Inbox' },
-    { to: '/', label: 'Customer app', icon: 'Smartphone', end: true },
+    { to: '/', label: 'Back to customer app', icon: 'Smartphone', end: true },
   ];
-  return <Shell brand="CashG Support" nav={nav} footer={<Disclaimer />} />;
+  const banner = (
+    <div className="testbar staff">
+      <strong>Staff view — demo</strong>
+      <Link className="link" to="/"><Icon name="ArrowLeft" size={14} />Back to customer app</Link>
+    </div>
+  );
+  return <Shell brand="Staff view" kind="staff" nav={nav} banner={banner} footer={<Disclaimer />} />;
 }
 
 function NotFound() {
@@ -268,9 +313,16 @@ function NotFound() {
 }
 
 // Session recording is only switched on after the tester has been told about it.
-function RecordingNotice({ projectId }) {
+// The agreement is kept by the server, not this browser: the app may open on another port next time,
+// and each port has its own browser storage, so a browser-only answer would be forgotten.
+function RecordingNotice({ projectId, serverAgreed }) {
   const valid = /^[a-z0-9]{6,20}$/i.test(projectId || '');
-  const [agreed, setAgreed] = usePref('cashg-recording-ok', false);
+  const [localAgreed, setLocalAgreed] = usePref('cashg-recording-ok', false);
+  const agreed = localAgreed || serverAgreed;
+  const setAgreed = () => {
+    setLocalAgreed(true);
+    api.consent().catch(() => {}); // still agreed for this visit if the save fails
+  };
   useEffect(() => {
     if (!valid || !agreed || window.clarity) return;
     window.clarity = function () {
@@ -337,7 +389,7 @@ export default function App() {
             <Route path=":reference" element={<SupportTicket />} />
           </Route>
         </Routes>
-        <RecordingNotice projectId={meta.data?.clarityProjectId} />
+        {meta.data && <RecordingNotice projectId={meta.data.clarityProjectId} serverAgreed={meta.data.recordingAgreed} />}
       </ToastProvider>
     </AppContext.Provider>
   );

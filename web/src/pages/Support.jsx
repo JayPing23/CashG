@@ -4,7 +4,7 @@ import { Page, useApp } from '../App.jsx';
 import { api, useLoad } from '../api.js';
 import { STATUS, formatDate, formatDateTime, matchesQuery } from '../lib.js';
 import { Button, Chips, Empty, Field, Icon, LoadError, Sheet, SkeletonRows, StatusPill, useToast } from '../ui.jsx';
-import { Composer, LongText, Timeline, Tracker } from './Tickets.jsx';
+import { Composer, LongText, Photos, Timeline, Tracker } from './Tickets.jsx';
 
 const IN_WORK = ['received', 'under_review', 'in_progress'];
 const FILTERS = {
@@ -192,6 +192,7 @@ export function SupportTicket() {
               <dt>Transaction details</dt><dd>{ticket.details || 'None given'}</dd>
               <dt>Submitted</dt><dd>{formatDateTime(ticket.createdAt)}</dd>
             </dl>
+            <Photos photos={ticket.events[0]?.photos} />
           </section>
           <section className="card card-pad grid gap-5">
             <h2 className="text-base">History</h2>

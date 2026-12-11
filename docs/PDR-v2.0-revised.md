@@ -613,12 +613,13 @@ The interface and the server talk over a small JSON interface. Every request tha
 | ＋ GET | /api/attachments/:id | Return one photo [CH-01] | 404 |
 | ＋ POST | /api/tickets/:reference/confirm | Customer confirms a resolved ticket [CH-04] | 409 if not resolved |
 | ＋ POST | /api/tickets/:reference/reopen | Customer reopens a resolved ticket with a reason [CH-04] | 409 if not resolved; 400 reason too short |
-| ＋ GET | /api/events | Live update stream (server-sent events), with polling every 5 seconds as a fallback [CH-02] | — |
+| ＋ GET | /api/events | Live update stream (server-sent events). If the stream drops, the browser reconnects by itself after 3 seconds, and every screen also reloads when its window regains focus [CH-02] | — |
+| ＋ POST | /api/consent | Record that the tester agreed to the study notice; kept through a demo reset [CH-13] | — |
 
 | Server response | When |
 |---|---|
 | 403 "CashG only accepts requests from this computer." | A request comes from another computer |
-| 413 "That request is too large." | The request is over 64 KB; ▲ for photo uploads, over 15 MB [CH-01] |
+| 413 "That request is too large." | The request is over 64 KB; ▲ for requests that may carry photos, over 21 MB (three 5 MB photos grow by about a third when encoded for sending) [CH-01] |
 | 415 "Requests must be sent as JSON." | A change is not sent as JSON |
 | 400 "The request could not be read." | The JSON is invalid |
 | 500 "Something went wrong on our side. Please try again." | An unexpected failure |
@@ -634,7 +635,7 @@ If the interface cannot reach the server, it says: "We could not reach CashG. Ch
 | NFR-03 | Durability | Tickets survive a refresh, closing the browser and restarting the app | Automated restart test |
 | NFR-04 | Offline use | Works with no internet: fonts and icons are bundled. Only the optional Clarity recording needs internet. | Run with the network off |
 | NFR-05 | Delivery | On Windows, double-clicking `Start CashG.bat` starts the app. The first run downloads a private, checksum-verified copy of Node.js (about 36 MB) into `app\runtime`; later runs skip it. ▲ The tester guide adds Mac and Linux steps: install Node.js 24, then run `node app/server.js --open` [CH-16; No UI/UX NU-D1]. | Fresh-download test |
-| NFR-06 | Security | The server listens only on this computer (127.0.0.1) and refuses requests from any other host or origin; requests over 64 KB are refused (▲ photo uploads: up to 15 MB) [CH-01] | Automated tests |
+| NFR-06 | Security | The server listens only on this computer (127.0.0.1) and refuses requests from any other host or origin; requests over 64 KB are refused (▲ requests that may carry photos: up to 21 MB) [CH-01] | Automated tests |
 | NFR-07 | Motion | Interface animations stay under 300 ms, enter with ease-out, never start from zero size, and stop when the device asks for reduced motion | Motion review |
 | NFR-08 ▲ | Freshness | ▲ Live: while a ticket page, My tickets, the Help badge or the support queue is open, a change made on the other side appears within 5 seconds, with no user action. In v1.0 it appeared only when a screen was opened or the tab regained focus [CH-02; Solo Mission SM-W1, No UI/UX NU-S1]. | Browser test: make a change in the console and time how long it takes to appear on the customer screen |
 | NFR-09 ＋ | Touch | On a 360 px phone the last item of every list can be scrolled fully above the raised QR button, and no row stays highlighted after a tap, including on touchscreen laptops [CH-14; Solo Mission SM-D1, SM-D2, No UI/UX NU-D3] | Check on a real phone and on a touchscreen laptop |
@@ -906,7 +907,7 @@ No UI/UX described these parts with the principles they demonstrate (Visibility 
 - **Comments.** Solo Mission wants "the ticket tracker to update live … the status should change on its own" (SM-W1). No UI/UX wishes "the tracker updated live" (NU-S1).
 - **Verified.** Confirmed. The interface reloads only when a screen opens or the browser tab regains focus (NFR-08); there is no timed or pushed update.
 - **Principle.** Nielsen's first heuristic, visibility of system status. Following a ticket like a parcel is the central idea of CashG (objective O2), so a tracker that changes only after a refresh weakens the main claim.
-- **Options considered.** (a) Server-sent events: the server pushes changes. (b) Timed polling every 5 seconds. (c) A manual refresh button. Option (a) is preferred, with (b) as a fallback; both need no new installation. Option (c) was declined, because it still leaves the customer to do the work.
+- **Options considered.** (a) Server-sent events: the server pushes changes. (b) Timed polling every 5 seconds. (c) A manual refresh button. Option (a) was chosen and needs no new installation. Option (b) proved unnecessary: the browser reconnects a dropped stream by itself, and every screen also reloads when its window regains focus. Option (c) was declined, because it still leaves the customer to do the work.
 - **Revised requirements.** NFR-08; section 12.
 - **Acceptance criteria.** With a ticket page, My tickets, the Help badge or the support queue open, a change made on the other side appears within 5 seconds, without any user action.
 - **Impact.** It closes the gap the project itself ranked first in `07-recommendations.md`.

@@ -5,11 +5,74 @@ import { Page, useApp } from '../App.jsx';
 import { api, useLoad } from '../api.js';
 import { CATEGORY_HELP, FAQS } from '../demoData.js';
 import { StaySafe } from './Wallet.jsx';
-import { MAIN_STAGES, OPEN_STATUSES, STATUS, buildTracker, formatDate, formatDateTime, matchesQuery } from '../lib.js';
+import { MAIN_STAGES, OPEN_STATUSES, STATUS, buildTracker, elapsed, formatDate, formatDateTime, matchesQuery } from '../lib.js';
 import { Button, Chips, DrawnCheck, Empty, Field, Icon, IconButton, LoadError, SkeletonRows, StatusPill, statusIcon, useToast } from '../ui.jsx';
 
-const CATEGORY_ICON = { cash_in: 'Plus', send_money: 'Send', bills: 'Receipt', account: 'UserCheck', unauthorized: 'ShieldAlert', other: 'CircleHelp' };
+const CATEGORY_ICON = { cash_in: 'Plus', send_money: 'Send', bills: 'Receipt', merchant: 'ShoppingBag', account: 'UserCheck', unauthorized: 'ShieldAlert', other: 'CircleHelp' };
+// Concerns about a payment are solved faster with the amount, date and reference, so the field asks for them.
+const MONEY_CATEGORIES = ['cash_in', 'send_money', 'bills', 'merchant', 'unauthorized'];
 const RULES = { subject: [5, 100], description: [20, 2000], details: [0, 300] };
+
+// ── Photos (receipts, screenshots) ──
+// The same limits as the server, checked here first so the customer hears about a problem at once.
+const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+const MAX_PHOTOS = 3;
+const readAsDataUrl = (file) => new Promise((resolve, reject) => {
+  const r = new FileReader();
+  r.onload = () => resolve(r.result);
+  r.onerror = reject;
+  r.readAsDataURL(file);
+});
+
+export function PhotoPicker({ photos, onChange, error, setError }) {
+  const add = async (e) => {
+    const files = [...e.target.files];
+    e.target.value = '';
+    setError('');
+    if (photos.length + files.length > MAX_PHOTOS) return setError('You can add up to 3 photos.');
+    for (const f of files) {
+      if (!PHOTO_TYPES.includes(f.type)) return setError(`“${f.name}” is not a JPG, PNG or WebP image.`);
+      if (f.size > 5 * 1024 * 1024) return setError(`“${f.name}” is over 5 MB.`);
+    }
+    const added = await Promise.all(files.map(async (f) => ({ name: f.name, data: await readAsDataUrl(f) })));
+    onChange([...photos, ...added]);
+  };
+  return (
+    <div className="grid gap-2">
+      <span className="label">Photos <span className="optional">(optional, up to 3)</span></span>
+      {photos.length > 0 && (
+        <ul className="photo-strip">
+          {photos.map((p, i) => (
+            <li key={i}>
+              <img src={p.data} alt={p.name} />
+              <IconButton icon="X" label={`Remove ${p.name}`} onClick={() => onChange(photos.filter((_, j) => j !== i))} />
+            </li>
+          ))}
+        </ul>
+      )}
+      {photos.length < MAX_PHOTOS && (
+        <label className="btn secondary sm" style={{ justifySelf: 'start', cursor: 'pointer' }}>
+          <Icon name="ImagePlus" size={16} />Add a photo
+          <input type="file" accept={PHOTO_TYPES.join(',')} multiple className="sr-only" onChange={add} />
+        </label>
+      )}
+      <p className="text-sm" style={{ color: error ? 'var(--negative)' : 'var(--muted)' }} role={error ? 'alert' : undefined}>
+        {error || 'A receipt or a screenshot of the error helps. This is a demo: use sample images only, never a real ID or card.'}
+      </p>
+    </div>
+  );
+}
+
+export function Photos({ photos }) {
+  if (!photos?.length) return null;
+  return (
+    <ul className="photo-strip">
+      {photos.map((p) => (
+        <li key={p.id}><a href={`/api/attachments/${p.id}`} target="_blank" rel="noreferrer"><img src={`/api/attachments/${p.id}`} alt={p.name} /></a></li>
+      ))}
+    </ul>
+  );
+}
 
 function validate(field, value) {
   const [min, max] = RULES[field];
@@ -136,6 +199,9 @@ export function NewTicket() {
   const [failure, setFailure] = useState('');
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState(null);
+  // Photos are kept apart from the draft: images are too large for this device's draft storage.
+  const [photos, setPhotos] = useState([]);
+  const [photoError, setPhotoError] = useState('');
   useEffect(() => writeDraft(created ? null : form), [form, created]);
 
   const set = (field) => (e) => setForm((f) => ({ ...f, [field]: e.target.value }));
@@ -151,11 +217,14 @@ export function NewTicket() {
     setBusy(true);
     setFailure('');
     try {
-      const ticket = await api.createTicket(form);
+      const ticket = await api.createTicket({ ...form, photos });
       setCreated(ticket);
       tickets.reload();
     } catch (err) {
-      if (err.field && err.field !== 'category') {
+      if (err.field === 'photos') {
+        setPhotoError(err.message);
+        setStep(1);
+      } else if (err.field && err.field !== 'category') {
         setErrors((er) => ({ ...er, [err.field]: err.message }));
         setStep(1);
       } else setFailure(err.message);
@@ -212,8 +281,12 @@ export function NewTicket() {
 
       {step === 1 && (
         <section className="card card-pad grid gap-5">
-          <div className="flex items-center justify-between gap-3">
-            <span className="pill accent"><Icon name={CATEGORY_ICON[form.category]} size={14} />{label || 'Category'}</span>
+          {/* Step 1 stays visible as done, so "Step 2 of 3" makes sense even when Help chose the category. */}
+          <div className="flex items-center justify-between gap-3" style={{ paddingBottom: 12, borderBottom: '1px solid var(--rule)' }}>
+            <span className="flex items-center gap-2 text-sm">
+              <span className="pill positive"><Icon name="Check" size={14} />Step 1</span>
+              <span>Category: <strong>{label || 'not chosen'}</strong></span>
+            </span>
             <Button variant="ghost" size="sm" onClick={() => setStep(0)}>Change</Button>
           </div>
           <Field label="Subject" error={errors.subject} hint="A short summary, like “Cash in has not arrived”." count={`${form.subject.trim().length}/100`}>
@@ -222,9 +295,16 @@ export function NewTicket() {
           <Field label="What happened?" error={errors.description} hint={CATEGORY_HELP[form.category]?.hint} count={`${form.description.trim().length}/2000`}>
             {(p) => <textarea {...p} className="textarea" maxLength={2000} value={form.description} onChange={set('description')} onBlur={check('description')} />}
           </Field>
-          <Field label="Transaction details" optional error={errors.details} hint="Amount, date or a transaction reference, if you have them.">
-            {(p) => <input {...p} className="input" maxLength={300} value={form.details} onChange={set('details')} onBlur={check('details')} />}
-          </Field>
+          {MONEY_CATEGORIES.includes(form.category) ? (
+            <Field label={<>Transaction details <span className="optional">(recommended)</span></>} error={errors.details} hint="For example: ₱1,500, Nov 28, 9:15 AM, ref 1234. These help us find the payment faster.">
+              {(p) => <input {...p} className="input" maxLength={300} placeholder="Amount, date, time, reference" value={form.details} onChange={set('details')} onBlur={check('details')} />}
+            </Field>
+          ) : (
+            <Field label="Transaction details" optional error={errors.details} hint="Amount, date or a transaction reference, if you have them.">
+              {(p) => <input {...p} className="input" maxLength={300} value={form.details} onChange={set('details')} onBlur={check('details')} />}
+            </Field>
+          )}
+          <PhotoPicker photos={photos} onChange={setPhotos} error={photoError} setError={setPhotoError} />
           <div className="notice info">
             <Icon name="ShieldCheck" style={{ flex: 'none', marginTop: 2 }} />
             <p>Never include your MPIN, a one-time code or a password. Support will never ask for them.</p>
@@ -245,6 +325,15 @@ export function NewTicket() {
                 <Button variant="ghost" size="sm" disabled={busy} aria-label={`Edit ${name.toLowerCase()}`} onClick={() => setStep(back)}>Edit</Button>
               </div>
             ))}
+            {photos.length > 0 && (
+              <div className="flex items-start justify-between gap-4">
+                <div className="min-w-0 grid gap-2">
+                  <dt className="text-sm" style={{ color: 'var(--muted)' }}>Photos</dt>
+                  <dd className="m-0"><ul className="photo-strip">{photos.map((p, i) => <li key={i}><img src={p.data} alt={p.name} /></li>)}</ul></dd>
+                </div>
+                <Button variant="ghost" size="sm" disabled={busy} aria-label="Edit photos" onClick={() => setStep(1)}>Edit</Button>
+              </div>
+            )}
           </dl>
           {failure && <div className="notice" role="alert"><Icon name="AlertCircle" style={{ flex: 'none', marginTop: 2 }} /><p><strong>Your ticket was not sent</strong>{failure}</p></div>}
           <div className="flex gap-3">
@@ -371,7 +460,9 @@ export function Tracker({ ticket, audience = 'customer' }) {
               </div>
               <div className="step-meta">
                 {s.at ? <time dateTime={s.at}>{formatDateTime(s.at)}</time> : 'Upcoming'}
-                {active && audience === 'customer' && <span className="block">{STATUS[s.key].help}</span>}
+                {/* Time already spent, never an estimate: CashG has no real handling data to promise from. */}
+                {active && s.at && <span className="block">At this stage for {elapsed(s.at)}</span>}
+                {(active || s.state === 'upcoming') && audience === 'customer' && <span className="block">{STATUS[s.key].help}</span>}
               </div>
             </div>
           </motion.li>
@@ -389,11 +480,13 @@ export function Timeline({ ticket, viewer = 'customer' }) {
     <ol className="timeline">
       {ticket.events.map((e) => {
         if (e.type === 'message' || e.body) {
-          const title = e.type === 'message' ? who(e.actor) : viewer === 'support' ? `${who('support')}: ${STATUS[e.to].short}` : NOTE_TITLE[e.to] || 'Update from support';
+          // A note the customer wrote while reopening is theirs, not support's.
+          const title = e.type === 'message' ? who(e.actor) : e.actor === 'customer' ? `${who('customer')}: reopened the ticket` : viewer === 'support' ? `${who('support')}: ${STATUS[e.to].short}` : NOTE_TITLE[e.to] || 'Update from support';
           return (
             <li key={e.id} className={`bubble${e.actor === viewer ? ' mine' : ''}`}>
               <div className="bubble-head"><span>{title}</span><time dateTime={e.at}>{formatDateTime(e.at)}</time></div>
-              <p>{e.body}</p>
+              {e.body && <p>{e.body}</p>}
+              <Photos photos={e.photos} />
             </li>
           );
         }
@@ -423,20 +516,24 @@ export function LongText({ text }) {
   );
 }
 
-export function Composer({ label, hint, placeholder, disabledReason, onSend }) {
+export function Composer({ label, hint, placeholder, disabledReason, onSend, allowPhotos }) {
   const [body, setBody] = useState('');
+  const [photos, setPhotos] = useState([]);
+  const [photoError, setPhotoError] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (disabledReason) return <p className="text-sm" style={{ color: 'var(--muted)' }}>{disabledReason}</p>;
   const send = async () => {
-    if (!body.trim()) return setError('Write a message first.');
+    if (!body.trim() && !photos.length) return setError(allowPhotos ? 'Write a message or add a photo first.' : 'Write a message first.');
     setBusy(true);
     setError('');
     try {
-      await onSend(body);
+      await onSend(body, photos);
       setBody('');
+      setPhotos([]);
     } catch (err) {
-      setError(err.message);
+      if (err.field === 'photos') setPhotoError(err.message);
+      else setError(err.message);
     } finally {
       setBusy(false);
     }
@@ -446,8 +543,51 @@ export function Composer({ label, hint, placeholder, disabledReason, onSend }) {
       <Field label={label} hint={hint} error={error}>
         {(p) => <textarea {...p} className="textarea" style={{ minHeight: 88 }} maxLength={1000} placeholder={placeholder} value={body} onChange={(e) => setBody(e.target.value)} />}
       </Field>
+      {allowPhotos && <PhotoPicker photos={photos} onChange={setPhotos} error={photoError} setError={setPhotoError} />}
       <div><Button icon="Send" busy={busy} onClick={send}>{busy ? 'Sending' : 'Send message'}</Button></div>
     </div>
+  );
+}
+
+// The customer, not support, decides whether a resolved ticket is really done.
+function ResolvedCheck({ reference, onDone }) {
+  const [reopening, setReopening] = useState(false);
+  const [reason, setReason] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState('');
+  const run = async (kind) => {
+    setBusy(kind);
+    setError('');
+    try {
+      if (kind === 'confirm') onDone(await api.confirm(reference), 'Thanks. Your ticket is now closed.');
+      else onDone(await api.reopen(reference, reason), 'Ticket reopened. Support will pick it up again.');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy('');
+    }
+  };
+  return (
+    <section className="card card-pad grid gap-3" aria-label="Was this resolved?">
+      <h2 className="text-base">Was this resolved?</h2>
+      {!reopening ? (
+        <div className="flex flex-wrap gap-3">
+          <Button icon="Check" busy={busy === 'confirm'} disabled={!!busy} onClick={() => run('confirm')}>Yes, close my ticket</Button>
+          <Button variant="secondary" icon="RotateCcw" disabled={!!busy} onClick={() => setReopening(true)}>No, reopen it</Button>
+        </div>
+      ) : (
+        <>
+          <Field label="What is still wrong?" error={error} hint="Support will see this and continue working on your ticket." count={`${reason.trim().length}/1000`}>
+            {(p) => <textarea {...p} className="textarea" style={{ minHeight: 88 }} maxLength={1000} autoFocus value={reason} onChange={(e) => setReason(e.target.value)} />}
+          </Field>
+          <div className="flex gap-3">
+            <Button variant="secondary" disabled={!!busy} onClick={() => { setReopening(false); setError(''); }}>Cancel</Button>
+            <Button block busy={busy === 'reopen'} onClick={() => run('reopen')}>Reopen ticket</Button>
+          </div>
+        </>
+      )}
+      {error && !reopening && <p className="text-sm" role="alert" style={{ color: 'var(--negative)' }}>{error}</p>}
+    </section>
   );
 }
 
@@ -482,11 +622,16 @@ export function TicketDetail() {
   }
 
   const waiting = ticket.status === 'waiting_for_customer';
-  const reply = async (body) => {
-    const next = await api.sendMessage(reference, 'customer', body);
+  const reply = async (body, photos) => {
+    const next = await api.sendMessage(reference, 'customer', body, photos);
     setData(next);
     tickets.reload();
     toast(waiting ? 'Reply sent. Your ticket is back with support.' : 'Message sent');
+  };
+  const decided = (next, message) => {
+    setData(next);
+    tickets.reload();
+    toast(message);
   };
 
   return (
@@ -511,6 +656,7 @@ export function TicketDetail() {
               <p><strong>How this was resolved</strong>{ticket.resolutionNote}</p>
             </div>
           )}
+          {ticket.status === 'resolved' && <ResolvedCheck reference={reference} onDone={decided} />}
 
         </div>
       )}
@@ -531,6 +677,7 @@ export function TicketDetail() {
               <dt>Submitted</dt><dd>{formatDateTime(ticket.createdAt)}</dd>
               <dt>Last updated</dt><dd>{formatDateTime(ticket.updatedAt)}</dd>
             </dl>
+            <Photos photos={ticket.events[0]?.photos} />
           </section>
 
           <section className="card card-pad grid gap-5">
@@ -542,6 +689,7 @@ export function TicketDetail() {
                 hint="Support will see this. Never share your MPIN or a one-time code."
                 disabledReason={ticket.status === 'closed' ? 'This ticket is closed. If you still need help, open a new ticket.' : ''}
                 onSend={reply}
+                allowPhotos
               />
             </div>
           </section>

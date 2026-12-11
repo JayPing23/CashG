@@ -18,6 +18,14 @@ If Windows still shows "Windows protected your PC", click **More info → Run an
 
 Works on Windows 10 and 11. Nothing is installed on your computer.
 
+**On a Mac or Linux:**
+
+1. Install Node.js 24 or later from [nodejs.org](https://nodejs.org) (the LTS installer is fine).
+2. Download and unzip CashG as in steps 1 and 3 above.
+3. Open **Terminal**, type `cd ` (with a space), drag the `CashG-main` folder into the window, and press Enter.
+4. Type `node app/server.js` and press Enter.
+5. Open the address it prints (usually `http://localhost:4173`) in Chrome or Edge. Keep Terminal open while you test; press Ctrl+C there when you are done.
+
 **Stay connected to the internet and use Chrome or Edge.** With your OK (the app asks first), your clicks are recorded with Microsoft Clarity so our group can see where the design works. Brave and ad blockers stop the recording, so turn off Brave Shields or your ad blocker for `localhost` while testing.
 
 ## Please do not type real details
@@ -38,7 +46,7 @@ You will play two roles: first a **customer**, then a **support agent**, then th
 
 ### Part B: you are a support agent
 
-6. Open **Profile → Support console** (on a laptop it is also at the bottom of the left menu).
+6. Tap **Staff view (for testers)** in the thin bar at the top of the screen, then confirm. (You can also open `/support` directly, for example `http://localhost:4173/support`.)
 7. Find the ticket you just sent.
 8. Acknowledge it, then start the review.
 9. Ask the customer for more information.
@@ -47,7 +55,7 @@ You will play two roles: first a **customer**, then a **support agent**, then th
 
 10. Go back to the customer app. Without being told where, find out that support needs something from you.
 11. Reply to support.
-12. Go to the Support console once more, resolve the ticket, then come back and read how it was resolved.
+12. Go to the staff view once more and resolve the ticket. Come back, read how it was resolved, and answer "Was this resolved?".
 
 ### Part D: look around
 

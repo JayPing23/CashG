@@ -80,6 +80,14 @@ export const formatDateTime = (iso) => dateTime.format(new Date(iso));
 export const formatDate = (iso) => dateOnly.format(new Date(iso));
 export const formatTime = (iso) => timeOnly.format(new Date(iso));
 
+// How long something has been going, for the tracker's current stop: "5 minutes", "3 hours", "2 days".
+// Only ever measures the past, so it can never read as a promise about when work will finish.
+export function elapsed(iso, now = new Date()) {
+  const mins = Math.max(0, Math.floor((now - new Date(iso)) / 60000));
+  const [n, unit] = mins < 60 ? [mins, 'minute'] : mins < 1440 ? [Math.floor(mins / 60), 'hour'] : [Math.floor(mins / 1440), 'day'];
+  return n < 1 ? 'less than a minute' : `${n} ${unit}${n === 1 ? '' : 's'}`;
+}
+
 export function dayLabel(iso, now = new Date()) {
   const d = new Date(iso);
   const start = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();

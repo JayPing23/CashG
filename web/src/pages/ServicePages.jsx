@@ -187,13 +187,84 @@ function Transport() {
 }
 
 // ── Cash in and transfer ──
+// Cash in is the one service with a complete flow, because the main ticket scenario is a missing cash in:
+// the sample receipt at the end leads straight into reporting a problem with it.
+const CASHIN_FEE = { 'Island Bank': 10 };
 function CashIn() {
-  const demo = useDemo();
   const used = Math.round((LIMITS.used / LIMITS.total) * 100);
+  const left = LIMITS.total - LIMITS.used;
+  const [method, setMethod] = useState(null);
+  const [step, setStep] = useState(0);
+  const [amount, setAmount] = useState('');
+  const [error, setError] = useState('');
+  const [at, setAt] = useState(null);
+  const value = Number(amount);
+  const fee = CASHIN_FEE[method] || 0;
   const groups = [
     { title: 'Online banks', items: [['Sample Bank', 'Free, arrives in minutes'], ['Metro Savings Bank', 'Free, arrives in minutes'], ['Island Bank', '₱10 fee, arrives in minutes']] },
     { title: 'Over the counter', items: [['Corner Mart', 'Show your QR at the counter'], ['Padala Center', 'Show your QR at the counter']] },
   ];
+  const checkAmount = () => {
+    if (!amount || Number.isNaN(value) || value < 100) return setError('Enter at least ₱100.');
+    if (value > left) return setError(`That is more than the ${money(left)} left on your monthly limit.`);
+    setError('');
+    setStep(2);
+  };
+  const restart = () => { setMethod(null); setStep(0); setAmount(''); setError(''); };
+
+  if (method) {
+    const reference = at ? `CI-${at.getTime().toString().slice(-8)}` : '';
+    return (
+      <motion.section {...rise(0)} className="card card-pad grid gap-4">
+        {step < 3 && <p className="text-sm" style={{ color: 'var(--muted)' }}>Step {step + 1} of 3: {['Method', 'Amount', 'Review'][step]}</p>}
+        {step === 1 && (
+          <>
+            <p>From <strong>{method}</strong>{fee ? `, ${money(fee)} fee` : ', free'}</p>
+            <Field label="Amount in pesos" error={error} hint={`From ₱100 up to ${money(left)} this month`}>
+              {(p) => <input {...p} className="input num text-2xl font-semibold" inputMode="decimal" placeholder="0.00" autoFocus value={amount} onChange={(e) => setAmount(e.target.value.replace(/[^\d.]/g, ''))} onKeyDown={(e) => e.key === 'Enter' && checkAmount()} />}
+            </Field>
+            <Chips label="Quick amounts" value={amount} onChange={setAmount} options={['500', '1000', '1500'].map((v) => ({ value: v, label: money(Number(v)) }))} />
+            <div className="flex gap-3"><Button variant="secondary" onClick={restart}>Back</Button><Button block onClick={checkAmount}>Review</Button></div>
+          </>
+        )}
+        {step === 2 && (
+          <>
+            <dl className="kv">
+              <dt>From</dt><dd>{method}</dd>
+              <dt>Amount</dt><dd className="num">{money(value)}</dd>
+              <dt>Fee</dt><dd className="num">{money(fee)}</dd>
+              <dt>Total from your bank</dt><dd className="num">{money(value + fee)}</dd>
+            </dl>
+            <div className="notice info"><Icon name="Info" style={{ flex: 'none', marginTop: 2 }} /><p>This is a demo. No money moves and no bank is contacted.</p></div>
+            <div className="flex gap-3"><Button variant="secondary" onClick={() => setStep(1)}>Back</Button><Button block onClick={() => { setAt(new Date()); setStep(3); }}>Cash in {money(value)}</Button></div>
+          </>
+        )}
+        {step === 3 && (
+          <>
+            <div className="text-center">
+              <span className="demo-tag">Sample receipt</span>
+              <p className="num mt-2 text-3xl font-semibold" style={{ color: 'var(--positive)' }}>+{money(value)}</p>
+              <p style={{ color: 'var(--muted)' }}>Cash in from {method}</p>
+            </div>
+            <dl className="kv">
+              <dt>Reference</dt><dd className="num">{reference}</dd>
+              <dt>Date</dt><dd>{at.toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</dd>
+              <dt>Fee</dt><dd className="num">{money(fee)}</dd>
+              <dt>Status</dt><dd>Completed (sample)</dd>
+            </dl>
+            <Link
+              className="btn secondary wide"
+              to="/help/new?category=cash_in"
+              state={{ subject: `Cash in from ${method} has not arrived`, details: `${money(value)}, ${at.toLocaleString('en-PH', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}, ref ${reference}` }}
+            >
+              <Icon name="LifeBuoy" size={18} />Report a problem with this
+            </Link>
+            <Button variant="ghost" onClick={restart}>Done</Button>
+          </>
+        )}
+      </motion.section>
+    );
+  }
   return (
     <>
       <motion.section {...rise(0)} className="card card-pad grid gap-3">
@@ -203,7 +274,7 @@ function CashIn() {
       </motion.section>
       {groups.map((g, i) => (
         <Section key={g.title} title={g.title} i={i + 1}>
-          <div className="card">{g.items.map(([name, sub]) => <Row key={name} initials={initialsOf(name)} title={name} sub={sub} onClick={() => demo('Cashing in')} />)}</div>
+          <div className="card">{g.items.map(([name, sub]) => <Row key={name} initials={initialsOf(name)} title={name} sub={sub} onClick={() => { setMethod(name); setStep(1); }} />)}</div>
         </Section>
       ))}
     </>
@@ -342,6 +413,11 @@ const FUNDS = [
   { name: 'Balanced Growth', risk: 'Medium risk', ret: 8.4 },
   { name: 'Equity Index', risk: 'Higher risk', ret: 12.7 },
 ];
+const RISK_HELP = [
+  ['Low risk', 'Your money grows slowly, and its value rarely goes down. Good for money you may need soon.'],
+  ['Medium risk', 'It can grow faster, but its value can drop for a while. Better for money you can leave for a year or more.'],
+  ['Higher risk', 'It can grow the most, but its value can fall a lot, sometimes for years. Only use money you will not need for a long time.'],
+];
 function Chart({ values }) {
   const min = Math.min(...values);
   const span = Math.max(...values) - min || 1;
@@ -376,6 +452,14 @@ function Invest() {
           {FUNDS.map((f) => <Row key={f.name} icon="TrendingUp" title={f.name} sub={`${f.risk}, sample fund`} onClick={() => demo('Buying a fund')} end={<span className="num font-semibold" style={{ color: 'var(--positive)' }}>+{f.ret}%<span className="block text-xs font-normal" style={{ color: 'var(--muted)' }}>1 year</span></span>} />)}
         </div>
       </Section>
+      {/* First-time investors start with ₱50; the labels alone do not say what is at stake. */}
+      <details className="card faq">
+        <summary>What do the risk levels mean?<Icon name="ChevronDown" size={18} /></summary>
+        <div className="grid gap-2" style={{ padding: '0 16px 16px' }}>
+          {RISK_HELP.map(([level, text]) => <p key={level}><strong>{level}.</strong> {text}</p>)}
+          <p className="text-sm" style={{ color: 'var(--muted)' }}>Sample information, not financial advice.</p>
+        </div>
+      </details>
       <Button block onClick={() => demo('Investing')}>Invest from ₱50</Button>
     </>
   );
@@ -528,7 +612,7 @@ export function ServicePage() {
     );
   }
   return (
-    <Page title={service.label} subtitle={service.about} notes="servicepage" narrow back>
+    <Page title={service.label} subtitle={service.about} notes="servicepage" narrow back actions={<span className="demo-tag">Demo</span>}>
       <div className="grid gap-8">
         <Body />
         <p className="text-sm" data-note="demo" style={{ color: 'var(--muted)' }}>Design demonstration. Names, rates and balances on this page are samples, and no button here moves money.</p>

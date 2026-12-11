@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildTracker, matchesQuery, dayLabel, totals, initialsOf, greeting, spendByKind } from './lib.js';
+import { buildTracker, matchesQuery, dayLabel, totals, initialsOf, greeting, spendByKind, elapsed } from './lib.js';
 
 const change = (from, to, at) => ({ type: 'status_change', from, to, at, body: '' });
 const states = (ticket) => buildTracker(ticket).map((s) => `${s.key}:${s.state}`);
@@ -82,4 +82,13 @@ test('spending groups money out by kind, largest first, and matches the total', 
   const spend = spendByKind(rows);
   assert.deepEqual(spend, [{ kind: 'Bills', amount: 2982.75 }, { kind: 'Send money', amount: 850 }, { kind: 'Load', amount: 100 }]);
   assert.equal(spend.reduce((sum, k) => sum + k.amount, 0), -totals(rows).out);
+});
+
+test('elapsed time reads naturally and never goes negative', () => {
+  const now = new Date('2026-12-01T12:00:00Z');
+  assert.equal(elapsed('2026-12-01T11:59:30Z', now), 'less than a minute');
+  assert.equal(elapsed('2026-12-01T11:55:00Z', now), '5 minutes');
+  assert.equal(elapsed('2026-12-01T11:00:00Z', now), '1 hour');
+  assert.equal(elapsed('2026-11-28T12:00:00Z', now), '3 days');
+  assert.equal(elapsed('2026-12-01T13:00:00Z', now), 'less than a minute');
 });

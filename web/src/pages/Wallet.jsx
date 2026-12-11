@@ -236,7 +236,7 @@ function WalletCard({ hidden, onToggle, firstVisit, onCashIn }) {
             {shine}
             <div className="card3d-top">
               <span className="card3d-brand"><Logo size={28} />CashG</span>
-              <IconButton icon="RotateCw" label="Show the back of the card" onClick={() => setFlipped(true)} />
+              <button type="button" className="pass-btn" onClick={() => setFlipped(true)}>Card details</button>
             </div>
             <div>
               <div className="flex items-center gap-1">
@@ -267,7 +267,7 @@ function WalletCard({ hidden, onToggle, firstVisit, onCashIn }) {
             </div>
             <div className="card3d-foot">
               <button type="button" className="pass-btn" onClick={() => toast('Locking the card is a demo. Nothing was changed.', 'Info')}><Icon name="Lock" size={16} style={{ display: 'inline', marginRight: 6, verticalAlign: '-3px' }} />Lock card</button>
-              <IconButton icon="RotateCcw" label="Show the front of the card" onClick={() => setFlipped(false)} />
+              <button type="button" className="pass-btn" onClick={() => setFlipped(false)}>Back to front</button>
             </div>
           </div>
         </motion.div>
@@ -319,6 +319,7 @@ export function Home() {
             >
               <span className="svc-icon"><Icon name={s.icon} size={24} /></span>
               {s.label}
+              <span className="demo-tag sm">Demo</span>
             </motion.button>
           ))}
           <button type="button" className="svc" onClick={() => navigate('/services')}>
@@ -392,6 +393,7 @@ export function Services() {
                 <button key={s.id} type="button" className="row" onClick={() => openService(s)}>
                   <Icon name={s.icon} style={{ color: 'var(--accent-text)', flex: 'none' }} />
                   <span className="row-main"><span className="row-title block">{s.label}</span><span className="row-sub block">{s.about}</span></span>
+                  <span className="demo-tag">Demo</span>
                   <Icon name="ChevronRight" size={18} style={{ color: 'var(--muted)', flex: 'none' }} />
                 </button>
               ))}
@@ -710,7 +712,6 @@ export function Profile() {
           <h2 className="section-title">Support</h2>
           <div className="card">
             <Link className="row" to="/help/tickets"><Icon name="Ticket" style={{ color: 'var(--muted)', flex: 'none' }} /><span className="row-main row-title">My tickets</span><Icon name="ChevronRight" size={18} style={{ color: 'var(--muted)' }} /></Link>
-            <Link className="row" to="/support"><Icon name="Headphones" style={{ color: 'var(--muted)', flex: 'none' }} /><span className="row-main"><span className="row-title block">Support console</span><span className="row-sub block">The staff side, for testing the full ticket journey.</span></span><Icon name="ChevronRight" size={18} style={{ color: 'var(--muted)' }} /></Link>
           </div>
         </section>
 

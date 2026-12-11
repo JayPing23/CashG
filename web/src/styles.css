@@ -130,7 +130,8 @@
   /* ── Shell ── */
   .app { min-height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr); }
   .sidebar { display: none; }
-  .main { min-width: 0; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+  /* 100px clears the bar plus the raised QR disc, so the last row of a list scrolls fully into view (CH-14). */
+  .main { min-width: 0; padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
   /* With the notes open on a phone, the page gets room to scroll every button clear of them. */
   .app.with-notes .main { padding-bottom: calc(104px + 42dvh + env(safe-area-inset-bottom)); }
   .canvas { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 16px 32px; }
@@ -773,4 +774,18 @@
   @media (pointer: coarse) {
     .btn.sm, .segmented button { min-height: 44px; }
   }
+}
+
+/* PDR v2.0 additions */
+@layer components {
+  /* Tester bar: the same place on every screen size (CH-06). */
+  .testbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 8px 16px; font-size: 13px; color: var(--muted); border-bottom: 1px dashed var(--control); }
+  .testbar .link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+  .testbar.staff { color: var(--text); background: var(--pill-warning-bg); border-bottom-color: transparent; }
+  @media (min-width: 1024px) { .testbar { padding: 10px 32px; } }
+  .demo-tag.sm { font-size: 10px; padding: 0 5px; }
+  .photo-strip { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+  .photo-strip li { position: relative; }
+  .photo-strip img { width: 88px; height: 88px; object-fit: cover; border-radius: 12px; border: 1px solid var(--border); display: block; }
+  .photo-strip .icon-btn { position: absolute; top: -10px; right: -10px; background: var(--surface); border: 1px solid var(--border); }
 }
