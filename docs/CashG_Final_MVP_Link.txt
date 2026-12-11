@@ -1,0 +1,37 @@
+CashG - Final MVP links and access instructions
+CIS - ITE 14 (9656), Team CashG
+
+LINKS
+Initial prototype (as evaluated by the peer groups):  https://github.com/JayPing23/CashG/tree/v1.0
+Revised prototype (after peer evaluation):            https://github.com/JayPing23/CashG/tree/v2.0
+Final MVP download (ZIP):                             https://github.com/JayPing23/CashG/archive/refs/tags/v2.0.zip
+Source code and all documents:                        https://github.com/JayPing23/CashG
+MVP video presentation:                               [paste the shared video link here]
+
+HOW TO RUN THE FINAL MVP
+No account, password or internet connection is needed after download.
+
+Windows
+1. Download the ZIP above and extract it (right-click > Extract All).
+2. Open the extracted folder and double-click "Start CashG.bat".
+   If Windows shows "Windows protected your PC", click More info > Run anyway.
+   The first run downloads Node.js into the folder if it is not installed.
+3. CashG opens in your browser at http://127.0.0.1:4173
+
+Mac or Linux
+1. Install Node.js 24 or newer from https://nodejs.org
+2. Extract the ZIP, open a terminal in the extracted folder, and run:  node app/server.js
+3. Open http://127.0.0.1:4173 in your browser.
+
+WHAT TO TRY
+- Customer: Help > choose a category > describe the problem (optionally add a sample photo) > Submit.
+  Note the TKT- reference, then follow the ticket on its tracker page.
+- Support: click "Staff view (for testers)" at the top, open the ticket, and move it through
+  Acknowledge > Start review > Ask for information > Resolve.
+- Back in the customer app: the ticket updates by itself. Reply when asked, then answer "Was this resolved?".
+- Full tester guide: docs/How to test CashG.md
+
+NOTES
+- Academic demo with sample data only. No real money moves. Never enter a real MPIN, password, ID or card.
+- Use sample images only when attaching photos.
+- "Reset demo data" in the Staff view restores the starting tickets.

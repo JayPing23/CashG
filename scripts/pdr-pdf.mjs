@@ -5,6 +5,7 @@ import { spawn, execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const inline = (s) => {
@@ -20,11 +21,11 @@ const inline = (s) => {
 const cells = (row) => row.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
 
 // Minimal Markdown for what the PDRs use: headings, tables, lists, quotes, code blocks, rules.
-export function toHtml(md) {
+export function toHtml(md, base = '.') {
   const lines = md.replace(/\r/g, '').split('\n');
   const out = [];
   const heads = [];
-  let title = '', control = null, tableNo = 0, lastHead = '', i = 0;
+  let title = '', control = null, tableNo = 0, figNo = 0, lastHead = '', i = 0;
   while (i < lines.length) {
     const l = lines[i];
     if (/^```/.test(l)) {
@@ -63,9 +64,11 @@ export function toHtml(md) {
       for (; i < lines.length && /^> ?/.test(lines[i]); i++) buf.push(lines[i].replace(/^> ?/, ''));
       out.push(`<blockquote>${inline(buf.join(' '))}</blockquote>`); continue;
     }
+    const img = l.match(/^!\[([^\]]*)\]\(([^)]+)\)\s*$/); // ![caption](path relative to the .md file)
+    if (img) { out.push(`<figure><img src="${pathToFileURL(path.resolve(base, img[2])).href}"><figcaption>Figure ${++figNo}. ${inline(img[1])}</figcaption></figure>`); i++; continue; }
     if (/^---+\s*$/.test(l) || !l.trim()) { i++; continue; }
     const buf = [];
-    for (; i < lines.length && lines[i].trim() && !/^(#|\||```|> ?|\s*([-*]|\d+\.) |---+\s*$)/.test(lines[i]); i++) buf.push(lines[i]);
+    for (; i < lines.length && lines[i].trim() && !/^(#|\||```|> ?|!\[|\s*([-*]|\d+\.) |---+\s*$)/.test(lines[i]); i++) buf.push(lines[i]);
     out.push(`<p>${inline(buf.join(' '))}</p>`);
   }
   return { title, control: control || [], heads, body: out.join('\n') };
@@ -108,6 +111,9 @@ del { text-decoration: line-through; }
 .toc li.l3 { padding-left: 0.3in; font-size: 11pt; margin-bottom: 1pt; }
 h4 { font-size: 12pt; font-style: italic; margin: 12pt 0 4pt; break-after: avoid; }
 .start { break-before: page; }
+figure { margin: 6pt 0 12pt; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; max-height: 3.7in; border: 0.75pt solid #000; }
+figcaption { font-size: 10.5pt; font-style: italic; margin-top: 3pt; }
 `;
 const page = (inner) => `<!doctype html><html><head><meta charset="utf-8"><style>${CSS}</style></head><body>${inner}</body></html>`;
 
@@ -191,11 +197,11 @@ if (process.argv[1] && process.argv[1].endsWith('pdr-pdf.mjs')) {
   const chrome = await openChrome();
   try {
     for (const md of files) {
-      const doc = toHtml(fs.readFileSync(md, 'utf8'));
+      const doc = toHtml(fs.readFileSync(md, 'utf8'), path.dirname(md));
       const left = new Set(doc.body.replace(/<pre>[\s\S]*?<\/pre>|<code>[\s\S]*?<\/code>/g, '').match(/\*\*|\|---|^#+ /gm) || []);
       if (left.size) throw new Error(`${md}: unconverted Markdown ${[...left].join(' ')}`);
       const version = (doc.control.find(([k]) => /version/i.test(k)) || ['', ''])[1].split(/\s+—\s+/)[0];
-      const footer = `${doc.title.split(/\s+—\s+/)[0]} PDR ${plain(version)}`.trim();
+      const footer = version ? `${doc.title.split(/\s+—\s+/)[0]} PDR ${plain(version)}` : plain(doc.title); // documents without a Version row use their full title
       const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cashg-pdr-'));
       const [titlePdf, tocPdf, bodyPdf] = ['title', 'toc', 'body'].map((n) => path.join(dir, `${n}.pdf`));
       const texts = JSON.stringify(doc.heads.map((h) => plain(h.text)));
