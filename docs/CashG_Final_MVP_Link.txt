@@ -6,7 +6,7 @@ Initial prototype (as evaluated by the peer groups):  https://github.com/JayPing
 Revised prototype (after peer evaluation):            https://github.com/JayPing23/CashG/tree/v2.0
 Final MVP download (ZIP):                             https://github.com/JayPing23/CashG/archive/refs/tags/v2.0.zip
 Source code and all documents:                        https://github.com/JayPing23/CashG
-MVP video presentation:                               [paste the shared video link here]
+MVP video presentation:                               https://github.com/JayPing23/CashG/releases/download/v2.0/CashG_MVP_Presentation.mp4
 
 HOW TO RUN THE FINAL MVP
 No account, password or internet connection is needed after download.

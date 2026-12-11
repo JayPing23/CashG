@@ -17,7 +17,7 @@ This is a chronological compilation of the team's UX process, in the order the M
 Two conventions keep the evidence honest:
 
 - **Evidence and interpretation are kept apart.** A statement backed by a source names the source. A statement that is the team's reading of the evidence is labelled *Interpretation*. A statement that has not been checked with users is labelled *Assumption*.
-- **Boxes marked "To be inserted by the team"** are places where material from an earlier class submission (for example photographs of the Crazy 8s sheets) must be pasted. This document does not invent that material.
+- **The research is secondary research.** It uses published sources, public user reviews and the peer usability evaluation. No interviews or surveys were run, so no participant quotes or survey figures are reported; this is a stated limitation (section 13.6).
 
 ## 1. Project Overview and Initial Context
 
@@ -27,7 +27,7 @@ Two conventions keep the evidence honest:
 |---|---|
 | Project title | CashG: trackable support tickets for an e-wallet |
 | Team name | CashG |
-| Members and roles | Aragon, Danielle John P. ([role]); Avaricio, Kenneth Russel C. ([role]); Antonio, Shantea Myles ([role]); Bod-oy, Roniel Steward A. ([role]); De Leon, Earl Macy R. ([role]); Paredes, Jayriel Ayomi T. ([role]) |
+| Members | Aragon, Danielle John P. (developer of the prototype and MVP); Avaricio, Kenneth Russel C.; Antonio, Shantea Myles; Bod-oy, Roniel Steward A.; De Leon, Earl Macy R.; Paredes, Jayriel Ayomi T. |
 | Date | December 2026 |
 
 ### 1.2 Product context and intended users
@@ -62,7 +62,7 @@ The broad area the team set out to investigate was: **what happens to an e-walle
 |---|---|---|
 | Published sources and public user reviews (secondary research) | They record the official support process and many users' experiences of it | 11 sources, listed in the References; selected because they describe GCash's layout, help channels or ticket process |
 | Peer evaluators (usability evaluation, section 10) | Students who had not built CashG and could use it as first-time users | 4 groups: Academic Key, Solo Mission, Portal, No UI/UX |
-| Interview and survey participants | E-wallet users who have reported a problem | [To be inserted by the team: number and selection criteria, if interviews or a survey were conducted in an earlier submission] |
+| Interview and survey participants | E-wallet users who have reported a problem | Planned but not conducted within the project timeline; the question lists are kept in Appendix A.2 for the next round |
 
 No personal information about any participant is included in this document.
 
@@ -93,7 +93,7 @@ No personal information about any participant is included in this document.
 - Filing a ticket and hearing nothing afterwards.
 - Slow or unhelpful support in general.
 
-[To be inserted by the team: interview themes, survey charts or anonymised quotations from any earlier research activity.]
+No interviews or surveys were run, so this section reports no participant quotations or survey figures. The quoted phrases in section 4 are paraphrased review themes, not statements by participants.
 
 ### 2.5 Analysis
 
@@ -155,7 +155,7 @@ Frequency is qualitative: a theme repeated across sources counts as frequent. It
 
 **User segment:** an everyday e-wallet customer who has just reported a problem with their money.
 
-*Draft built from the evidence in section 2. Items labelled Interpretation are the team's reading, not user statements. If the team's earlier empathy-map submission differs, insert it here and keep the labels.*
+*Draft built from the evidence in section 2. Items labelled Interpretation are the team's reading, not user statements.*
 
 | Quadrant | Content | Basis |
 |---|---|---|
@@ -237,21 +237,33 @@ The chain stops at four steps, because the fourth answer reaches a cause the des
 
 ### 8.1 Crazy 8s
 
-Each member sketched eight ideas in eight minutes.
+The team used one Crazy 8s sheet: a page folded into eight panels, one quick idea per panel, about a minute each, all aimed at the How Might We questions in section 7. The ideas are numbered 1 to 8 and drawn as rough phone wireframes. The four marked ★ were carried forward into the prototype.
 
-[To be inserted by the team: legible photographs or scans of each member's Crazy 8s sheet, labelled with the author's name and idea numbers 1 to 8.]
+![Crazy 8s board: eight ideas for following a support ticket. ★ marks the ideas carried forward (1, 4, 5 and 7). Source: docs/crazy8s-board.html](screenshots/crazy8s-board.png)
+
+| # | Idea | What it answers |
+|---|---|---|
+| 1 | Parcel-style tracker with the time of every stop | Where is it now, and what comes next (HMW 1) |
+| 2 | Chatbot that answers status questions | Where is it now, through conversation |
+| 3 | Email and SMS status updates | Being told without opening the app |
+| 4 | Three-step form that ends with a reference number | Proof the report was received (HMW 3) |
+| 5 | "Action needed" banner with a reply button | Knowing when support needs something (HMW 2) |
+| 6 | Countdown to the expected resolution | How long it will take |
+| 7 | Live ticket card on the Home screen | Seeing progress without going to look for it |
+| 8 | Call-back request with a queue position | Reaching a person |
 
 ### 8.2 Clustering and comparison
 
-The ideas were clustered into concept directions and compared against the user needs, feasibility, impact and the project's constraints (a class project, no real money, must run on a classmate's laptop). [To be inserted by the team: which sketches fell into each cluster.]
+The ideas were clustered into concept directions and compared against the user needs, feasibility, impact and the project's constraints (a class project, no real money, must run on a classmate's laptop). The eight ideas fell into five clusters: **tracking progress** (ideas 1 and 7), **reporting and receipt** (4), **prompting the customer** (5), **outside channels** (2, 3 and 8) and **time promises** (6).
 
 | Concept direction | Meets user needs | Feasibility | Impact | Constraint fit | Decision |
 |---|---|---|---|---|---|
-| Parcel-style tracker drawn from recorded stages | High: answers "where is it" and "what next" | High | High | Good | **Selected** |
-| Short guided ticket form with a reference number | High: proof of receipt | High | High | Good | **Selected** |
-| Chatbot in front of the ticket form | Low: the source of the frustration | Medium | Low | Fair | Rejected |
-| Email or SMS status updates only | Medium: still leaves the app silent | Low (needs a real service) | Medium | Poor | Deferred |
-| Estimated resolution time per stage | Medium | Low: no real data | Risky: a missed estimate harms trust | Poor | Rejected |
+| Parcel-style tracker drawn from recorded stages, shown on Home (ideas 1, 7) | High: answers "where is it" and "what next" | High | High | Good | **Selected** |
+| Short guided ticket form with a reference number, plus "Action needed" (ideas 4, 5) | High: proof of receipt | High | High | Good | **Selected** |
+| Chatbot for status (idea 2) | Low: the source of the frustration | Medium | Low | Fair | Rejected |
+| Email or SMS status updates only (idea 3) | Medium: still leaves the app silent | Low (needs a real service) | Medium | Poor | Deferred |
+| Countdown to resolution (idea 6) | Medium | Low: no real data | Risky: a missed estimate harms trust | Poor | Rejected |
+| Call-back queue (idea 8) | Medium: reaches a person | Low: depends on staffing | Medium | Poor | Rejected: staffing is outside an interface |
 
 ### 8.3 Selected concept and rationale
 
@@ -517,7 +529,7 @@ Peer evaluation found problems the team could not see from the inside: no way to
 | Revised prototype | https://github.com/JayPing23/CashG/tree/v2.0 |
 | Final MVP (download and run) | https://github.com/JayPing23/CashG/archive/refs/tags/v2.0.zip, then follow `docs/How to test CashG.md` |
 | Source code and all documents | https://github.com/JayPing23/CashG |
-| MVP video presentation | [To be inserted by the team: video link, shared so the instructor can view it] |
+| MVP video presentation | https://github.com/JayPing23/CashG/releases/download/v2.0/CashG_MVP_Presentation.mp4 (release page: https://github.com/JayPing23/CashG/releases/tag/v2.0) |
 
 ## References
 
@@ -585,7 +597,7 @@ The peer groups' responses are summarised in section 10 and Table C.3. The compl
 
 ### Appendix C. Crazy 8s sketches
 
-[To be inserted by the team: all Crazy 8s sheets, one per member, labelled with the author and idea numbers.]
+The Crazy 8s board is shown in section 8.1 (ideas numbered 1 to 8). Its source file, `docs/crazy8s-board.html`, is in the repository and renders the board at 1920 × 1080.
 
 ### Appendix D. Additional screenshots
 

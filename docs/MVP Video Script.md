@@ -2,6 +2,8 @@
 
 ITE 14 Final Project, deliverable 2 (MVP Video Presentation). Follows the eight suggested segments in section D of the *MVP Task Guide*. Target length: about 10½ minutes (guide: 8–12 minutes).
 
+**Finished version.** A narrated video built from this script is published as `CashG_MVP_Presentation.mp4` on the v2.0 release (https://github.com/JayPing23/CashG/releases/tag/v2.0). It uses Windows text-to-speech, slides drawn from the UX Process Documentation, and the screen recordings below; its final narration text is in `scripts/build-video.mjs`, and `node scripts/build-video.mjs "<recordings folder>"` rebuilds it. To present with your own voices instead, follow this script.
+
 **How to use this script**
 
 - **Speaker** is a placeholder. Give every member at least one segment, so everyone has a meaningful part (Video Quality Checklist).
